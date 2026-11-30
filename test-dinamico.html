@@ -48,6 +48,15 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="fld"><label>Número de cédula de identidad <span class="req">*</span></label><input id="cedula" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedula">Ingrese la cédula.</div></div>
     <div class="fld"><label>Nombre de la persona de contacto <span class="req">*</span></label><input id="contacto" placeholder="Ej.: María Pérez (madre)"><div class="err" id="e_contacto">Ingrese el nombre de contacto.</div></div>
     <div class="fld"><label>Número de teléfono de contacto <span class="req">*</span></label><input id="telefono" inputmode="tel" placeholder="Ej.: 0999123456"><div class="err" id="e_telefono">Ingrese el teléfono.</div></div>
+    <!-- Sede (30-nov, respuesta de InterLAB): solo aparece cuando el bot envía el parámetro sd.
+         sd=MI: el paciente elige entre Matriz e Interhospital. sd=M: el test se realiza solo en la Matriz.
+         Sin sd no se muestra nada y el formulario queda como antes. -->
+    <div class="fld" id="blk_sede" style="display:none"><label>Sede donde desea realizarse el test <span class="req">*</span></label>
+      <select id="sede"><option value="">Seleccione…</option><option>Matriz</option><option>Interhospital</option></select>
+      <div class="err" id="e_sede">Seleccione la sede.</div></div>
+    <div class="fld" id="blk_sedefija" style="display:none"><label>Sede</label>
+      <input id="sedeFija" value="Matriz" readonly disabled>
+      <div class="hint">Este test se realiza en la Matriz.</div></div>
     <div class="fld"><label>Fecha tentativa para la realización de la prueba <span class="req">*</span></label><input id="fecha" type="date"><div class="err" id="e_fecha">Seleccione la fecha.</div></div>
     <!-- El paciente NO elige la hora: la ventana la fija el laboratorio y el asesor coordina.
          Antes había un campo de hora libre y se podían pedir citas fuera de horario (JC, 19-sep). -->
@@ -94,6 +103,12 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   // deduce del nombre del test (t=..._insu) para no perder el tamizaje por un dato faltante.
   var ES_INSULINA=(qs.get("ins")==="1")||/_insu$/.test(qs.get("t")||"");
   if(ES_INSULINA){var _b=document.getElementById("blk_ins");if(_b)_b.style.display="block";}
+  // ---- Sede (30-nov): en Guayaquil hay dos sedes para los test. El bot manda sd=MI (el paciente
+  // elige) o sd=M (solo Matriz). La regla de qué test va en qué sede vive en el bot, no aquí.
+  var SD=(qs.get("sd")||"").toUpperCase();
+  var SEDE_ELIGE=(SD==="MI"),SEDE_FIJA=(SD==="M");
+  if(SEDE_ELIGE){var _s1=document.getElementById("blk_sede");if(_s1)_s1.style.display="block";}
+  if(SEDE_FIJA){var _s2=document.getElementById("blk_sedefija");if(_s2)_s2.style.display="block";}
   // 13-nov: el recuadro ya no muestra horas; cada sede tiene su horario y el asesor coordina la hora.
   // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
   // Anclado al número del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
@@ -105,7 +120,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
   function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={nombres:"Paciente",edad:"Edad",cedula:"Cédula",contacto:"Persona de contacto",telefono:"Teléfono",fecha:"Fecha",medicacion:"Medicación",fiebre:"Fiebre o gripe",neuro:"Enf. neurológica/cardíaca",neuroDetalle:"¿Cuál?",convul:"Convulsiones"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  function showLocked(){var d=lockedRec()||{};var rows="";var L={nombres:"Paciente",edad:"Edad",cedula:"Cédula",contacto:"Persona de contacto",telefono:"Teléfono",sede:"Sede",fecha:"Fecha",medicacion:"Medicación",fiebre:"Fiebre o gripe",neuro:"Enf. neurológica/cardíaca",neuroDetalle:"¿Cuál?",convul:"Convulsiones"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
   // Candado SERVER-SIDE (internova-formlock): bloquea en cualquier dispositivo
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
@@ -121,6 +136,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       telefono:val("telefono"),fecha:val("fecha"),medicacion:val("medicacion"),
       fiebre:val("fiebre")};
     if(ES_INSULINA){p.neuro=val("neuro");p.neuroDetalle=val("neuroDetalle");p.convul=val("convul");}
+    if(SEDE_ELIGE){p.sede=val("sede");}else if(SEDE_FIJA){p.sede="Matriz";}
     return p;
   }
   function validate(){
@@ -134,6 +150,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       reglas.push(["neuro",function(v){return v.length>0;}]);
       reglas.push(["convul",function(v){return v.length>0;}]);
     }
+    if(SEDE_ELIGE){reglas.push(["sede",function(v){return v.length>0;}]);}
     reglas.forEach(function(p){var bad=!p[1](val(p[0]));setErr(p[0],bad);if(bad)ok=false;});
     return ok;
   }
