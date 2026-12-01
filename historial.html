@@ -42,6 +42,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     </div>
     <!-- 1-dic-2026 (JC, ficha «Historial clínico: datos por formulario»): auditoría 9-nov, N.º 342. Copia de saldos.html. -->
     <div class="fld"><label>¿Ya tiene creada su cuenta de Historial Clínico? <span class="req">*</span></label><select id="cuenta"><option value="">Seleccione…</option><option value="Sí">Sí</option><option value="No">No</option></select><div class="err" id="e_cuenta">Seleccione una opción.</div></div>
+    <!-- 1-dic-2026 (JC, ficha «Historial: zona de Guayaquil»): solo aparece si el formulario se abre con c=Guayaquil. -->
+    <div class="fld hidden" id="blk_zona"><label>Zona (Guayaquil y alrededores) <span class="req">*</span></label><select id="zona"><option value="">Seleccione…</option><option>Guayaquil</option><option>Samborondón</option><option>Durán</option><option>Daule</option><option>Vía Daule o Vía Salitre</option></select><div class="err" id="e_zona">Seleccione la zona.</div></div>
     <div class="fld"><label>Número de cédula del paciente <span class="req">*</span></label><input id="cedula" maxlength="20" autocomplete="off" placeholder="Cédula (10 dígitos) o pasaporte"><div class="err" id="e_cedula">Ingrese la cédula del paciente (10 dígitos) o su pasaporte.</div></div>
     <div class="fld hidden" id="blk_nombres"><label>Nombres completos del paciente <span class="req">*</span></label><input id="nombres" maxlength="80" autocomplete="off" placeholder="Nombres y apellidos"><div class="err" id="e_nombres">Ingrese los nombres completos del paciente.</div></div>
     <div class="fld"><label><span id="l_correo">Correo electrónico</span> <span class="req">*</span></label><input id="correo" type="email" inputmode="email" maxlength="80" autocomplete="off" placeholder="nombre@correo.com"><div class="err" id="e_correo">Ingrese un correo electrónico válido.</div></div>
@@ -72,7 +74,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
   function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={cuenta:"¿Tiene cuenta?",cedula:"Cédula del paciente",nombres:"Nombres completos",correo:"Correo electrónico"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  function showLocked(){var d=lockedRec()||{};var rows="";var L={cuenta:"¿Tiene cuenta?",zona:"Zona",cedula:"Cédula del paciente",nombres:"Nombres completos",correo:"Correo electrónico"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
   // Bloque copiado tal cual de saldos.html (igual al de facturación, quejas, cotización, test dinámico y domicilios).
   // Candado SERVER-SIDE (internova-formlock)
@@ -84,6 +86,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
   function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
+  /* Zona: solo cuando el asistente abre el formulario con ciudad Guayaquil (c=Guayaquil). Si ya conoce la zona, llega como código corto (s) y queda marcada. */
+  var ES_GYE=((qs.get("c")||"").trim().toLowerCase()==="guayaquil");
+  var ZONA_COD={sam:"Samborondón",dur:"Durán",dau:"Daule",vds:"Vía Daule o Vía Salitre"};
+  (function(){var b=document.getElementById("blk_zona");if(!b)return;b.classList.toggle("hidden",!ES_GYE);if(!ES_GYE)return;var z=ZONA_COD[(qs.get("s")||"").trim().toLowerCase()]||"";if(z){var sel=document.getElementById("zona");for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===z){sel.selectedIndex=i;break;}}}})();
   /* «Nombres completos» solo se pide si NO tiene cuenta; si la tiene, el correo es «el que tiene registrado». */
   function sinCuenta(){return val("cuenta")==="No";}
   function pintar(){
@@ -96,6 +102,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function payloadDatos(){
     var p={cuenta:val("cuenta"),cedula:val("cedula"),correo:val("correo")};
     if(sinCuenta())p.nombres=val("nombres");
+    if(ES_GYE)p.zona=val("zona");
     return p;
   }
   /* Cédula: solo números -> exactamente 10. Con letras se toma como pasaporte: 5 a 20 letras o números. (Misma regla que saldos.html.) */
@@ -104,6 +111,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function validate(){
     var ok=true;
     var badQ=(val("cuenta")!=="Sí"&&val("cuenta")!=="No");setErr("cuenta",badQ);if(badQ)ok=false;
+    var badZ=(ES_GYE&&val("zona")==="");setErr("zona",badZ);if(badZ)ok=false;
     var badC=!cedulaOk(val("cedula"));setErr("cedula",badC);if(badC)ok=false;
     var badN=(sinCuenta()&&val("nombres").length<3);setErr("nombres",badN);if(badN)ok=false;
     var badM=!correoOk(val("correo"));setErr("correo",badM);if(badM)ok=false;
