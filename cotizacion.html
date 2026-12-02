@@ -37,16 +37,15 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
 <div class="wrap">
   <div class="head"><div class="av">🧪</div><div><h1>Cotización de Exámenes</h1><p>INTERLAB · Laboratorio Clínico</p></div></div>
   <div class="body" id="scr_datos">
-    <div class="pre">
-      Complete sus datos y el listado de exámenes. Un asesor validará la <b>tarifa correspondiente</b> (particular, convenio o seguro) y le enviará la cotización.
+    <div class="pre" id="pre_tarifa">
+      Complete sus datos. Un asesor validará la <b>tarifa correspondiente</b> (particular, convenio o seguro) y le enviará la cotización.
     </div>
     <div class="fld"><label>Nombres y apellidos <span class="req">*</span></label><input id="nombres" placeholder="Ej.: Juan Carlos Pérez"><div class="err" id="e_nombres">Ingrese el nombre.</div></div>
     <div class="fld"><label>Cédula o RUC <span class="req">*</span></label><input id="cedula" inputmode="numeric" placeholder="Cédula (10 díg.), RUC (13) o pasaporte"><div class="hint">Si es una clínica o laboratorio remitente con convenio, ingrese el RUC.</div><div class="err" id="e_cedula">Ingrese la cédula o RUC.</div></div>
-    <div class="fld"><label>Seguro médico</label><input id="seguro" placeholder="Ej.: Salud S.A., BMI… (deje vacío si no aplica)"><div class="hint">Indíquelo solo si desea cotizar con su seguro médico privado.</div></div>
-    <div class="fld"><label>Exámenes a cotizar</label>
-      <textarea id="examenes" placeholder="Listado de pruebas (ej.: biometría, glucosa, perfil lipídico)"></textarea>
-      <div class="hint">Si prefiere enviar una imagen o un documento de su orden, al cerrar este formulario le llegará un mensaje en el chat para que lo haga ahí.</div>
-      </div>
+    <div class="fld" id="fld_seguro"><label>Seguro médico</label><input id="seguro" placeholder="Ej.: Salud S.A., BMI… (deje vacío si no aplica)"><div class="hint">Indíquelo solo si desea cotizar con su seguro médico privado.</div></div>
+    <div class="pre" style="margin-top:14px">
+      Al enviar este formulario le llegará un mensaje en el chat para que comparta la imagen o el documento de su orden.
+    </div>
     <div class="err" id="e_global" style="text-align:center">Complete los campos obligatorios.</div>
     <button class="btn" id="btn" type="button">Enviar y continuar con un asesor →</button>
     <button class="btn" id="btnCancel" type="button" style="background:#fff;color:var(--wa);border:2px solid var(--wa);margin-top:8px">Cancelar y volver al menú</button>
@@ -64,6 +63,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
   if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
   var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
+  /* 2-dic-2026 (JC; ficha «Cotización: en provincias no se pide el seguro»): con c= Machala, Milagro, Quevedo, Manta o Portoviejo
+     no se pide el seguro (solo se cotiza tarifa particular). Con otra ciudad, o sin ciudad, la página queda igual que antes. */
+  var CIU=(qs.get("c")||"").trim().toLowerCase();
+  var SIN_SEGURO=["machala","milagro","quevedo","manta","portoviejo"].indexOf(CIU)>=0;
+  if(SIN_SEGURO){var _fs=document.getElementById("fld_seguro");if(_fs)_fs.classList.add("hidden");var _sg=document.getElementById("seguro");if(_sg)_sg.value="";var _pt=document.getElementById("pre_tarifa");if(_pt)_pt.innerHTML="Complete sus datos. Un asesor le enviará la cotización a <b>tarifa particular</b>.";}
   // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
   // Anclado al número del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
   // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
@@ -74,7 +78,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
   function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={nombres:"Nombres",cedula:"Cédula/RUC",seguro:"Seguro médico",examenes:"Exámenes"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  function showLocked(){var d=lockedRec()||{};var rows="";var L={nombres:"Nombres",cedula:"Cédula/RUC",seguro:"Seguro médico"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
   // Candado SERVER-SIDE (internova-formlock): bloquea en cualquier dispositivo
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
@@ -86,7 +90,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
   function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
   function payloadDatos(){
-    return {nombres:val("nombres"),cedula:val("cedula"),seguro:val("seguro"),examenes:val("examenes")};
+    return {nombres:val("nombres"),cedula:val("cedula"),seguro:SIN_SEGURO?"":val("seguro")};
   }
   function validate(){
     var ok=true;
