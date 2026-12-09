@@ -51,8 +51,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       <label class="sel"><input type="radio" name="modo" value="orden" checked><span><b>Tengo el número de orden</b></span></label>
       <label><input type="radio" name="modo" value="cedula"><span><b>No tengo el número de orden</b><small>Indique la cédula del paciente y la fecha del examen.</small></span></label>
     </div>
+    <!-- 9-dic-2026 (Jefferson: «El numero tiene 8 dígitos numericos»; ficha «Resultados: ajustes al formulario según la respuesta de Jefferson»): la orden son exactamente 8 dígitos. Antes: cualquier texto de 3 a 30 caracteres. -->
     <div id="blq_orden">
-      <div class="fld"><label>Número de orden del examen <span class="req">*</span></label><input id="orden" maxlength="30" autocomplete="off" placeholder="Número de orden"><div class="err" id="e_orden">Ingrese el número de orden (entre 3 y 30 caracteres).</div></div>
+      <div class="fld"><label>Número de orden del examen <span class="req">*</span></label><input id="orden" maxlength="14" autocomplete="off" inputmode="numeric" placeholder="Número de orden (8 dígitos)"><div class="err" id="e_orden">Ingrese el número de orden: son 8 dígitos. Si no lo tiene, elija «No tengo el número de orden».</div></div>
     </div>
     <div id="blq_cedula" class="hidden">
       <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDoc"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
@@ -67,8 +68,20 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       </div>
       <div class="fld"><label>Código de la empresa <span class="req">*</span></label><input id="codigo" maxlength="20" autocomplete="off" placeholder="Ej.: 3106 o LR008"><div class="err" id="e_codigo">Ingrese el código de la empresa.</div></div>
       <div class="fld"><label>Su nombre y apellidos <span class="req">*</span></label><input id="nombre" maxlength="80" autocomplete="name" placeholder="Nombre y apellidos"><div class="err" id="e_nombre">Ingrese su nombre y apellidos.</div></div>
-      <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDocL"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
-      <div class="fld"><label><span id="lbl_docL">Su número de cédula</span> <span class="req">*</span></label><input id="cedulaL" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedulaL">Ingrese un número de cédula válido (10 dígitos).</div></div>
+      <!-- 9-dic-2026 (Jefferson: «para laboratorios solo cedula»): se quitó «Tipo de documento» de esta versión. En particulares el pasaporte se queda. -->
+      <div class="fld"><label>Su número de cédula <span class="req">*</span></label><input id="cedulaL" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedulaL">Ingrese un número de cédula válido (10 dígitos).</div></div>
+      <!-- 9-dic-2026 (Jefferson: «agregar campo si quiere consultar por nombre de paciente o por fecha de envió. Mas o menos como lo de resultados de paciente»): el laboratorio indica qué resultados consulta. Misma forma que la elección de particulares. -->
+      <div class="fld" style="margin-bottom:8px"><label>¿Qué resultados desea consultar? <span class="req">*</span></label></div>
+      <div class="modo" id="modoL">
+        <label class="sel"><input type="radio" name="modoL" value="paciente" checked><span><b>Por nombre del paciente</b></span></label>
+        <label><input type="radio" name="modoL" value="fecha"><span><b>Por fecha de envío</b></span></label>
+      </div>
+      <div id="blq_pacienteL">
+        <div class="fld"><label>Nombre y apellidos del paciente <span class="req">*</span></label><input id="pacienteL" maxlength="80" autocomplete="off" placeholder="Nombre y apellidos del paciente"><div class="err" id="e_pacienteL">Ingrese el nombre y apellidos del paciente.</div></div>
+      </div>
+      <div id="blq_fechaL" class="hidden">
+        <div class="fld"><label>Fecha de envío <span class="req">*</span></label><input id="fechaL" type="date" min="2000-01-01"><div class="err" id="e_fechaL">Indique la fecha de envío. No puede ser una fecha futura.</div></div>
+      </div>
     </div>
     <div class="err" id="e_global" style="text-align:center">Complete los campos obligatorios.</div>
     <button class="btn" id="btn" type="button">Enviar y continuar con un asesor →</button>
@@ -97,7 +110,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
   function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={codigo:"Código de la empresa",nombre:"Nombre y apellidos",orden:"N.º de orden",cedula:"Cédula del paciente",fecha:"Fecha del examen"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  function showLocked(){var d=lockedRec()||{};var rows="";var L={codigo:"Código de la empresa",nombre:"Nombre y apellidos",orden:"N.º de orden",cedula:"Cédula del paciente",fecha:"Fecha del examen",paciente:"Paciente",fechaEnvio:"Fecha de envío"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
   // Bloque copiado tal cual de facturacion.html (igual al de quejas, cotización, test dinámico y domicilios).
   // Candado SERVER-SIDE (internova-formlock)
@@ -147,17 +160,25 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     ["orden","cedula","fecha"].forEach(function(k){setErr(k,false);});document.getElementById("e_global").style.display="none";}
   try{var _rs=document.querySelectorAll('input[name="modo"]');for(var _i=0;_i<_rs.length;_i++){_rs[_i].addEventListener("change",modoPintar);}}catch(e){}
   modoPintar();
-  /* Laboratorios (tipo=lab): código de la empresa, nombre y apellidos y cédula de quien escribe. */
+  /* Laboratorios (tipo=lab): código de la empresa, nombre y apellidos y cédula de quien escribe; desde el 9-dic, además qué resultados consulta. */
   var ES_LAB=((qs.get("tipo")||"").toLowerCase()==="lab");
   document.getElementById("sec_part").classList.toggle("hidden",ES_LAB);
   document.getElementById("sec_lab").classList.toggle("hidden",!ES_LAB);
-  function docTipoL(){var x=document.getElementById("tipoDocL");return (x&&x.value==="pasaporte")?"pasaporte":"cedula";}
-  function docOkL(v){var c=String(v||"").replace(/[\s.\-]/g,"");if(docTipoL()==="pasaporte")return /^[A-Za-z0-9]{5,20}$/.test(c);return /^\d{10}$/.test(c)&&_ced10(c);}
-  function docPintarL(){var t=DOC_TXT[docTipoL()],i=document.getElementById("cedulaL"),l=document.getElementById("lbl_docL"),e=document.getElementById("e_cedulaL");if(l)l.textContent=(docTipoL()==="pasaporte")?"Su número de pasaporte":"Su número de cédula";if(i){i.placeholder=t.p;i.setAttribute("inputmode",t.m);i.classList.remove("invalid");}if(e){e.textContent=t.e;e.style.display="none";}}
-  try{document.getElementById("tipoDocL").addEventListener("change",docPintarL);}catch(e){}
+  /* 9-dic-2026 (Jefferson): laboratorios solo cédula (10 dígitos con dígito verificador). */
+  function docOkL(v){var c=String(v||"").replace(/[\s.\-]/g,"");return /^\d{10}$/.test(c)&&_ced10(c);}
+  /* 9-dic-2026 (Jefferson): el laboratorio elige qué consulta: por nombre del paciente o por fecha de envío. Copia de modo()/modoPintar() de particulares. */
+  function modoL(){var r=document.querySelector('input[name="modoL"]:checked');return (r&&r.value==="fecha")?"fecha":"paciente";}
+  function modoLPintar(){var m=modoL();document.getElementById("blq_pacienteL").classList.toggle("hidden",m!=="paciente");document.getElementById("blq_fechaL").classList.toggle("hidden",m!=="fecha");
+    var ls=document.querySelectorAll("#modoL label");for(var i=0;i<ls.length;i++){ls[i].classList.toggle("sel",ls[i].querySelector("input").checked);}
+    ["pacienteL","fechaL"].forEach(function(k){setErr(k,false);});document.getElementById("e_global").style.display="none";}
+  try{var _rl=document.querySelectorAll('input[name="modoL"]');for(var _j=0;_j<_rl.length;_j++){_rl[_j].addEventListener("change",modoLPintar);}}catch(e){}
+  try{document.getElementById("fechaL").max=hoyISO();}catch(e){}
+  modoLPintar();
+  /* 9-dic-2026 (Jefferson): la orden son 8 dígitos; se quitan espacios, puntos y guiones por si la pegan con separadores. */
+  function ordenLimpia(){return val("orden").replace(/[\s.\-]/g,"");}
   function payloadDatos(){
-    if(ES_LAB) return {modo:"lab",codigo:val("codigo"),nombre:val("nombre"),cedula:val("cedulaL"),tipoDoc:docTipoL()};
-    if(modo()==="orden") return {modo:"orden",orden:val("orden"),cedula:"",tipoDoc:"",fecha:""};
+    if(ES_LAB) return {modo:"lab",codigo:val("codigo"),nombre:val("nombre"),cedula:val("cedulaL"),tipoDoc:"cedula",consulta:modoL(),paciente:(modoL()==="paciente"?val("pacienteL"):""),fechaEnvio:(modoL()==="fecha"?val("fechaL"):"")};
+    if(modo()==="orden") return {modo:"orden",orden:ordenLimpia(),cedula:"",tipoDoc:"",fecha:""};
     return {modo:"cedula",orden:"",cedula:val("cedula"),tipoDoc:docTipo(),fecha:val("fecha")};
   }
   /* 2-dic-2026: la regla depende del tipo de documento elegido (ver docOk). Antes: solo números -> exactamente 10; con letras, pasaporte de 5 a 20 letras o números. */
@@ -171,10 +192,12 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       var k=val("codigo");var badK=!(k.length>=2&&k.length<=20&&/[0-9]/.test(k));setErr("codigo",badK);if(badK)ok=false;
       var nm=val("nombre");var badN=(nm.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length<3);setErr("nombre",badN);if(badN)ok=false;
       var badL=!docOkL(val("cedulaL"));setErr("cedulaL",badL);if(badL)ok=false;
+      if(modoL()==="paciente"){var pa=val("pacienteL");var badP=(pa.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length<3);setErr("pacienteL",badP);if(badP)ok=false;}
+      else{var badFL=!fechaOk(val("fechaL"));setErr("fechaL",badFL);if(badFL)ok=false;}
       return ok;
     }
     if(modo()==="orden"){
-      var o=val("orden");var badO=!(o.length>=3&&o.length<=30);setErr("orden",badO);if(badO)ok=false;
+      var badO=!/^\d{8}$/.test(ordenLimpia());setErr("orden",badO);if(badO)ok=false;
     }else{
       var badC=!cedulaOk(val("cedula"));setErr("cedula",badC);if(badC)ok=false;
       var badF=!fechaOk(val("fecha"));setErr("fecha",badF);if(badF)ok=false;
