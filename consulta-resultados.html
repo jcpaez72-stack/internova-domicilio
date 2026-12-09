@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>INTERLAB · Consulta de Resultados</title>
+<style>
+:root{--wa:#075e54;--wa2:#128c7e;--ink:#111b21;--sub:#667781;--line:#d1d7db;--field:#fff;--bg:#f0f2f5;
+ --amber:#8a5a00;--amberbg:#fff8e6;--amberbd:#ffe08a}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+.wrap{max-width:480px;margin:0 auto;background:#fff;min-height:100vh}
+.head{background:linear-gradient(135deg,var(--wa),var(--wa2));color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1000}
+.head .av{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+.head h1{margin:0;font-size:16px}.head p{margin:1px 0 0;font-size:12px;opacity:.9}
+.body{padding:16px 18px 40px}
+.pre{background:var(--amberbg);border:1px solid var(--amberbd);color:var(--amber);border-radius:12px;padding:12px 14px;font-size:12.5px;margin-bottom:18px}
+.fld{margin-bottom:15px}
+.fld label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.req{color:#e11}
+.fld input,.fld select,.fld textarea{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+.fld textarea{min-height:70px;resize:vertical}
+.invalid{border-color:#e11 !important}
+.hint{font-size:11.5px;color:var(--sub);margin-top:4px}
+.err{color:#e11;font-size:12px;margin-top:4px;display:none}
+.btn{width:100%;background:var(--wa);color:#fff;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:700;margin-top:10px;cursor:pointer}
+.btn:disabled{opacity:.5}
+.foot{font-size:11px;color:var(--sub);text-align:center;margin-top:14px}
+.hidden{display:none !important}
+#ok{display:none;text-align:center;padding:50px 20px}
+.modo{display:grid;gap:10px;margin-bottom:18px}
+.modo label{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:12px;padding:13px 14px;cursor:pointer;background:#fff}
+.modo label.sel{border-color:var(--wa);background:#e9f5f3}
+.modo input{width:20px;height:20px;accent-color:var(--wa);flex:none;margin:0}
+.modo b{display:block;font-size:14.5px}.modo small{display:block;font-size:12px;color:var(--sub);margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head"><div class="av">📄</div><div><h1>Consulta de Resultados</h1><p>INTERLAB · Laboratorio Clínico</p></div></div>
+  <div class="body" id="scr_datos">
+    <div id="sec_part">
+    <div class="pre">
+      Para localizar su información, indique el <b>número de orden</b> del examen. Si no dispone de él, indique la <b>cédula del paciente</b> y la <b>fecha</b> en la que se realizó el examen.
+    </div>
+    <!-- 8-dic-2026 (JC: «debemos recoger número de prueba o cédula y fecha»; ficha «Resultados: pedir los datos por formulario»): los mismos datos que pedía el mensaje «A · Pedir datos» de Resultados. Copia de saldos.html. -->
+    <div class="modo" id="modo">
+      <label class="sel"><input type="radio" name="modo" value="orden" checked><span><b>Tengo el número de orden</b></span></label>
+      <label><input type="radio" name="modo" value="cedula"><span><b>No tengo el número de orden</b><small>Indique la cédula del paciente y la fecha del examen.</small></span></label>
+    </div>
+    <div id="blq_orden">
+      <div class="fld"><label>Número de orden del examen <span class="req">*</span></label><input id="orden" maxlength="30" autocomplete="off" placeholder="Número de orden"><div class="err" id="e_orden">Ingrese el número de orden (entre 3 y 30 caracteres).</div></div>
+    </div>
+    <div id="blq_cedula" class="hidden">
+      <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDoc"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
+      <div class="fld"><label><span id="lbl_doc">Número de cédula del paciente</span> <span class="req">*</span></label><input id="cedula" maxlength="20" autocomplete="off" placeholder="Cédula (10 dígitos) o pasaporte"><div class="err" id="e_cedula">Ingrese la cédula del paciente (10 dígitos) o su pasaporte.</div></div>
+      <div class="fld"><label>Fecha en la que se realizó el examen <span class="req">*</span></label><input id="fecha" type="date" min="2000-01-01"><div class="err" id="e_fecha">Indique la fecha del examen. No puede ser una fecha futura.</div></div>
+    </div>
+    </div>
+    <!-- 8-dic-2026 (JC: «deberíamos hacer lo mismo para laboratorios»): los tres datos que pedía el mensaje «B · Datos laboratorio» de Resultados. Se abre con tipo=lab. -->
+    <div id="sec_lab" class="hidden">
+      <div class="pre">
+        Para validar la identidad de su clínica o laboratorio remitente, complete estos datos. Así podremos atender su solicitud de forma segura.
+      </div>
+      <div class="fld"><label>Código de la empresa <span class="req">*</span></label><input id="codigo" maxlength="20" autocomplete="off" placeholder="Ej.: 3106 o LR008"><div class="err" id="e_codigo">Ingrese el código de la empresa.</div></div>
+      <div class="fld"><label>Su nombre y apellidos <span class="req">*</span></label><input id="nombre" maxlength="80" autocomplete="name" placeholder="Nombre y apellidos"><div class="err" id="e_nombre">Ingrese su nombre y apellidos.</div></div>
+      <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDocL"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
+      <div class="fld"><label><span id="lbl_docL">Su número de cédula</span> <span class="req">*</span></label><input id="cedulaL" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedulaL">Ingrese un número de cédula válido (10 dígitos).</div></div>
+    </div>
+    <div class="err" id="e_global" style="text-align:center">Complete los campos obligatorios.</div>
+    <button class="btn" id="btn" type="button">Enviar y continuar con un asesor →</button>
+    <button class="btn" id="btnCancel" type="button" style="background:#fff;color:var(--wa);border:2px solid var(--wa);margin-top:8px">Cancelar y volver al menú</button>
+    <div class="foot">Al enviar, sus datos pasan a un asesor de INTERLAB, que verificará el estado de sus resultados.</div>
+  </div>
+  <div id="ok"><div style="font-size:52px">✅</div><h2 style="margin:10px 0 4px">¡Datos enviados!</h2><p style="color:#6b6b6b">Vuelva a la conversación de WhatsApp para continuar con un asesor.</p></div>
+</div>
+
+<script>
+(function(){
+  var qs=new URLSearchParams(location.search);
+  var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
+  var executionId=qs.get("executionId")||"";
+  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
+  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
+  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
+  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
+  // Anclado al numero del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
+  // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
+  var LK=(qs.get("n")||"");
+  var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
+  var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
+  if(LK&&!U&&!executionId)LOCK="";
+  function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
+  function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
+  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
+  function showLocked(){var d=lockedRec()||{};var rows="";var L={codigo:"Código de la empresa",nombre:"Nombre y apellidos",orden:"N.º de orden",cedula:"Cédula del paciente",fecha:"Fecha del examen"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  if(isLocked()){showLocked();return;}
+  // Bloque copiado tal cual de facturacion.html (igual al de quejas, cotización, test dinámico y domicilios).
+  // Candado SERVER-SIDE (internova-formlock)
+  var IN_FLURL="https://internova-formlock.fn.jelou.ai";
+  function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
+  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  inSrvCheck();
+
+  function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
+  function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
+  /* Fecha de hoy en el teléfono del paciente (AAAA-MM-DD): tope del calendario y de la validación. */
+  function hoyISO(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+  try{document.getElementById("fecha").max=hoyISO();}catch(e){}
+  /* 2-dic-2026 (JC; ficha «Formularios: tipo de documento y validación de cédula»): el paciente elige el tipo de documento y se valida según lo elegido.
+     _ced10, _mod11 y _rucOk son las funciones de los formularios de EnvíaFácil, copiadas tal cual: cédula CERRADA (dígito verificador) y RUC ABIERTO
+     (en sociedades y entidades públicas basta la estructura, porque el SRI emite RUC que no cumplen el dígito verificador). */
+  function _ced10(v){
+    if(v.length!==10) return false;
+    var d=v.split("").map(Number), prov=+v.slice(0,2);
+    if(prov<1||prov>24) return false;
+    var suma=0; for(var i=0;i<9;i++){ var x=d[i]*(i%2===0?2:1); suma+=x>9?x-9:x; }
+    return ((10-suma%10)%10)===d[9];
+  }
+  function _mod11(v,coef){ var s=0; for(var i=0;i<coef.length;i++) s+=(+v[i])*coef[i]; var r=11-(s%11); if(r===11)r=0; return r; }
+  function _rucOk(v){
+    if(v.length!==13) return false;
+    var prov=+v.slice(0,2); if(prov<1||prov>24) return false;
+    var t=+v[2];
+    if(t<6) return _ced10(v.slice(0,10)) && (+v.slice(10))>0;
+    if(t===6) return _mod11(v,[3,2,7,6,5,4,3,2])===(+v[8]) || (+v.slice(9))>0;
+    if(t===9) return _mod11(v,[4,3,2,7,6,5,4,3,2])===(+v[9]) || (+v.slice(10))>0;
+    return false;
+  }
+  var DOC_TXT={cedula:{l:"Número de cédula del paciente",p:"Ej.: 0912345678",e:"Ingrese un número de cédula válido (10 dígitos).",m:"numeric"},
+               ruc:{l:"Número de RUC",p:"Ej.: 0912345678001",e:"Ingrese un RUC válido (13 dígitos).",m:"numeric"},
+               pasaporte:{l:"Número de pasaporte",p:"Ej.: AB123456",e:"Ingrese el número de pasaporte (5 a 20 letras y números).",m:"text"}};
+  function docTipo(){var s=document.getElementById("tipoDoc");var t=s?s.value:"cedula";return DOC_TXT[t]?t:"cedula";}
+  function docOk(v){var c=String(v||"").replace(/[\s.\-]/g,""),t=docTipo();if(t==="ruc")return /^\d{13}$/.test(c)&&_rucOk(c);if(t==="pasaporte")return /^[A-Za-z0-9]{5,20}$/.test(c);return /^\d{10}$/.test(c)&&_ced10(c);}
+  function docPintar(){var x=DOC_TXT[docTipo()],i=document.getElementById("cedula"),l=document.getElementById("lbl_doc"),e=document.getElementById("e_cedula");if(l)l.textContent=x.l;if(i){i.placeholder=x.p;i.setAttribute("inputmode",x.m);i.classList.remove("invalid");}if(e){e.textContent=x.e;e.style.display="none";}}
+  try{document.getElementById("tipoDoc").addEventListener("change",docPintar);}catch(e){}
+  docPintar();
+  /* 8-dic-2026: el paciente elige si tiene el número de orden. Con orden: solo ese dato. Sin orden: cédula (o pasaporte) y fecha del examen. */
+  function modo(){var r=document.querySelector('input[name="modo"]:checked');return (r&&r.value==="cedula")?"cedula":"orden";}
+  function modoPintar(){var m=modo();document.getElementById("blq_orden").classList.toggle("hidden",m!=="orden");document.getElementById("blq_cedula").classList.toggle("hidden",m!=="cedula");
+    var ls=document.querySelectorAll("#modo label");for(var i=0;i<ls.length;i++){ls[i].classList.toggle("sel",ls[i].querySelector("input").checked);}
+    ["orden","cedula","fecha"].forEach(function(k){setErr(k,false);});document.getElementById("e_global").style.display="none";}
+  try{var _rs=document.querySelectorAll('input[name="modo"]');for(var _i=0;_i<_rs.length;_i++){_rs[_i].addEventListener("change",modoPintar);}}catch(e){}
+  modoPintar();
+  /* Laboratorios (tipo=lab): código de la empresa, nombre y apellidos y cédula de quien escribe. */
+  var ES_LAB=((qs.get("tipo")||"").toLowerCase()==="lab");
+  document.getElementById("sec_part").classList.toggle("hidden",ES_LAB);
+  document.getElementById("sec_lab").classList.toggle("hidden",!ES_LAB);
+  function docTipoL(){var x=document.getElementById("tipoDocL");return (x&&x.value==="pasaporte")?"pasaporte":"cedula";}
+  function docOkL(v){var c=String(v||"").replace(/[\s.\-]/g,"");if(docTipoL()==="pasaporte")return /^[A-Za-z0-9]{5,20}$/.test(c);return /^\d{10}$/.test(c)&&_ced10(c);}
+  function docPintarL(){var t=DOC_TXT[docTipoL()],i=document.getElementById("cedulaL"),l=document.getElementById("lbl_docL"),e=document.getElementById("e_cedulaL");if(l)l.textContent=(docTipoL()==="pasaporte")?"Su número de pasaporte":"Su número de cédula";if(i){i.placeholder=t.p;i.setAttribute("inputmode",t.m);i.classList.remove("invalid");}if(e){e.textContent=t.e;e.style.display="none";}}
+  try{document.getElementById("tipoDocL").addEventListener("change",docPintarL);}catch(e){}
+  function payloadDatos(){
+    if(ES_LAB) return {modo:"lab",codigo:val("codigo"),nombre:val("nombre"),cedula:val("cedulaL"),tipoDoc:docTipoL()};
+    if(modo()==="orden") return {modo:"orden",orden:val("orden"),cedula:"",tipoDoc:"",fecha:""};
+    return {modo:"cedula",orden:"",cedula:val("cedula"),tipoDoc:docTipo(),fecha:val("fecha")};
+  }
+  /* 2-dic-2026: la regla depende del tipo de documento elegido (ver docOk). Antes: solo números -> exactamente 10; con letras, pasaporte de 5 a 20 letras o números. */
+  function cedulaOk(v){return docOk(v);}
+  function fechaOk(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>="2000-01-01"&&v<=hoyISO();}
+  /* Con orden: número de orden obligatorio. Sin orden: cédula (o pasaporte) y fecha, las dos obligatorias. */
+  function validate(){
+    var ok=true;
+    if(ES_LAB){
+      /* Código: número (3106) o LR + número (LR008); se acepta de 2 a 20 caracteres con al menos un número. */
+      var k=val("codigo");var badK=!(k.length>=2&&k.length<=20&&/[0-9]/.test(k));setErr("codigo",badK);if(badK)ok=false;
+      var nm=val("nombre");var badN=(nm.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length<3);setErr("nombre",badN);if(badN)ok=false;
+      var badL=!docOkL(val("cedulaL"));setErr("cedulaL",badL);if(badL)ok=false;
+      return ok;
+    }
+    if(modo()==="orden"){
+      var o=val("orden");var badO=!(o.length>=3&&o.length<=30);setErr("orden",badO);if(badO)ok=false;
+    }else{
+      var badC=!cedulaOk(val("cedula"));setErr("cedula",badC);if(badC)ok=false;
+      var badF=!fechaOk(val("fecha"));setErr("fecha",badF);if(badF)ok=false;
+    }
+    return ok;
+  }
+  var btn=document.getElementById("btn");
+  btn.addEventListener("click",async function(){
+    document.getElementById("e_global").style.display="none";
+    if(!validate()){document.getElementById("e_global").style.display="block";window.scrollTo(0,0);return;}
+    if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
+    btn.disabled=true;btn.textContent="Enviando…";
+    var body=Object.assign({executionId:executionId,success:true},payloadDatos());
+    /* sin tiempo limite, si el callback no contesta la pantalla se queda en «Enviando…» para
+       siempre y el webview no cierra (leccion cotizacion 8-ago). */
+    var _ctl=("AbortController" in window)?new AbortController():null;
+    var _tardo=false;
+    var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
+    try{
+      var _op={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)};
+      if(_ctl)_op.signal=_ctl.signal;
+      var resp=await fetch(callback,_op);
+      clearTimeout(_to);
+      var out={};try{out=await resp.json();}catch(e){}
+      if(!resp.ok||out.ok===false){
+        var _st=out.status||resp.status;
+        var _err=new Error("callback "+_st);
+        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
+        _err.expirada=(_st===404||_st===410);
+        throw _err;
+      }
+      lock(payloadDatos());
+      inSrvMark(payloadDatos());
+      document.getElementById("scr_datos").classList.add("hidden");
+      document.getElementById("ok").style.display="block";
+      if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
+    }catch(e){
+      clearTimeout(_to);
+      var g=document.getElementById("e_global");
+      if(e&&e.expirada){
+        btn.textContent="Sesión expirada";
+        g.textContent="La sesión de este formulario expiró. 🙏 Escríbanos por el chat y con gusto retomamos su solicitud desde donde quedó.";
+      }else{
+        btn.disabled=false;btn.textContent="Enviar y continuar con un asesor →";
+        g.textContent="No pudimos enviar sus datos. Revise su conexión e intente de nuevo. 🙏";
+      }
+      g.style.display="block";window.scrollTo(0,0);
+    }
+  });
+
+  /* Botón Cancelar: mismo callback, payload distinguible {cancelado:true} (sin datos del form).
+     Webview sigue BLOQUEANTE; el flujo rutea al menú al ver cancelado=true. */
+  var btnCancel=document.getElementById("btnCancel");
+  if(btnCancel) btnCancel.addEventListener("click",async function(){
+    btnCancel.disabled=true;btnCancel.textContent="Saliendo…";
+    try{
+      await fetch(callback,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({executionId:executionId,success:true,cancelado:true})});
+    }catch(e){}
+    if(WA){ location.href="https://wa.me/"+WA; }
+    else { btnCancel.disabled=false; btnCancel.textContent="Cancelar y volver al menú"; }
+  });
+})();
+</script>
+</body>
+</html>
