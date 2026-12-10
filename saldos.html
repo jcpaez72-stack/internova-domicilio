@@ -45,7 +45,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="fld"><label><span id="lbl_doc">Número de cédula del paciente</span> <span class="req">*</span></label><input id="cedula" maxlength="20" autocomplete="off" placeholder="Cédula (10 dígitos) o pasaporte"><div class="err" id="e_cedula">Ingrese la cédula del paciente (10 dígitos) o su pasaporte.</div></div>
     <!-- 23-nov-2026 (JC, corrección B): el documento de flujos pide cédula + número de orden O fecha. Basta uno de los dos. -->
     <div class="hint" style="margin:-4px 0 12px;font-size:12.5px">Indique el <b>número de orden</b>, la <b>fecha del examen</b>, o ambos.</div>
-    <div class="fld"><label>Número de orden</label><input id="orden" maxlength="30" autocomplete="off" placeholder="Número de orden"><div class="err" id="e_orden">El número de orden debe tener entre 3 y 30 caracteres.</div></div>
+    <div class="fld"><label>Número de orden</label><input id="orden" maxlength="14" autocomplete="off" inputmode="numeric" placeholder="Número de orden (8 dígitos)"><div class="err" id="e_orden">El número de orden son 8 dígitos. Si no lo tiene, déjelo vacío e indique la fecha del examen.</div></div>
     <div class="fld"><label>Fecha en la que se realizó el examen con saldo pendiente</label><input id="fecha" type="date" min="2000-01-01"><div class="err" id="e_fecha">Revise la fecha del examen. No puede ser una fecha futura.</div></div>
     <div class="err" id="e_uno" style="margin:-6px 0 10px">Indique el número de orden o la fecha del examen.</div>
     <div class="err" id="e_global" style="text-align:center">Complete los campos obligatorios.</div>
@@ -118,8 +118,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function docPintar(){var x=DOC_TXT[docTipo()],i=document.getElementById("cedula"),l=document.getElementById("lbl_doc"),e=document.getElementById("e_cedula");if(l)l.textContent=x.l;if(i){i.placeholder=x.p;i.setAttribute("inputmode",x.m);i.classList.remove("invalid");}if(e){e.textContent=x.e;e.style.display="none";}}
   try{document.getElementById("tipoDoc").addEventListener("change",docPintar);}catch(e){}
   docPintar();
+  /* 10-dic-2026 (Jefferson: «de haber algún otro flujo donde pidan número de orden aplicar los mismos cambios»): la orden son 8 dígitos, igual que en consulta-resultados.html; se quitan espacios, puntos y guiones por si la pegan con separadores. Sigue opcional. Antes: de 3 a 30 caracteres. */
+  function ordenLimpia(){return val("orden").replace(/[\s.\-]/g,"");}
   function payloadDatos(){
-    return {cedula:val("cedula"),tipoDoc:docTipo(),orden:val("orden"),fecha:val("fecha")};
+    return {cedula:val("cedula"),tipoDoc:docTipo(),orden:ordenLimpia(),fecha:val("fecha")};
   }
   /* 2-dic-2026: la regla depende del tipo de documento elegido (ver docOk). Antes: solo números -> exactamente 10; con letras, pasaporte de 5 a 20 letras o números. */
   function cedulaOk(v){return docOk(v);}
@@ -128,8 +130,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function validate(){
     var ok=true;
     var badC=!cedulaOk(val("cedula"));setErr("cedula",badC);if(badC)ok=false;
-    var o=val("orden"),f=val("fecha");
-    var badO=(o!==""&&!(o.length>=3&&o.length<=30));
+    var o=ordenLimpia(),f=val("fecha");
+    var badO=(val("orden")!==""&&!/^\d{8}$/.test(o));
     var badF=(f!==""&&!fechaOk(f));
     var ninguno=(o===""&&f==="");
     setErr("orden",badO);setErr("fecha",badF);
