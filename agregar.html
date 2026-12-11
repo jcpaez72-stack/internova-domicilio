@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-RJiRp0oA3m6C/BCMC2S0rsKmCQCDvWXfSWKeaA1tugs='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h/ty6988fhJ5l6vTekqO0ram3KCU+dbq4QAkybvAnQA='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -42,7 +42,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       Complete los datos de la orden. Primero verificaremos que aún contemos con la muestra necesaria para procesarlos.
     </div>
     <div class="fld"><label>Número de convenio o laboratorio <span class="req">*</span></label><input id="numeroLab" placeholder="Ej.: LAB-0123 / N.º de convenio"><div class="err" id="e_numeroLab">Complete este campo.</div></div>
-    <div class="fld"><label>Número de orden</label><input id="orden" maxlength="14" inputmode="numeric" placeholder="Número de orden (8 dígitos)"><div class="err" id="e_orden">El número de orden son 8 dígitos. Si no lo tiene, déjelo vacío.</div></div>
+    <div class="fld"><label>Número de orden</label><input id="orden" maxlength="14" inputmode="numeric" placeholder="Número de orden (5 a 8 dígitos)"><div class="err" id="e_orden">El número de orden tiene de 5 a 8 dígitos. Si no lo tiene, déjelo vacío.</div></div>
     <div class="fld"><label>Nombres y apellidos del paciente <span class="req">*</span></label><input id="paciente" placeholder="Nombres y apellidos"><div class="err" id="e_paciente">Complete este campo.</div></div>
     <div class="fld"><label>Fecha en que se entregó la muestra <span class="req">*</span></label><input id="fechaMuestra" type="date"><div class="err" id="e_fechaMuestra">Complete este campo.</div></div>
     <div class="fld"><label>Nombre y apellido de la persona que solicita el aumento de prueba <span class="req">*</span></label><input id="solicitante" placeholder="Nombre y apellido"><div class="err" id="e_solicitante">Complete este campo.</div></div>
@@ -91,7 +91,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   }
   function validate(){
     var ok=true;
-    [["numeroLab",function(v){return v.length>=1;}],["orden",function(v){return v===""||/^\d{8}$/.test(ordenLimpia());}] ,["paciente",function(v){return v.length>=3;}],
+    [["numeroLab",function(v){return v.length>=1;}],["orden",function(v){return v===""||/^\d{5,8}$/.test(ordenLimpia());}] ,["paciente",function(v){return v.length>=3;}],
      ["fechaMuestra",function(v){return v.length>0;}],["solicitante",function(v){return v.length>=3;}],
      ["correo",function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}]
     ].forEach(function(p){var bad=!p[1](val(p[0]));setErr(p[0],bad);if(bad)ok=false;});
