@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mlh7LDm5OQJB11v5zkV1ZGxy3tgKtrtX3MB9N3YvZes='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -44,22 +45,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
 <div class="wrap">
   <div class="head"><div class="av">🧪</div><div><h1>Servicio a Domicilio</h1><p>INTERLAB · Toma de muestra en casa</p></div></div>
   <div class="body" id="scr_datos">
-<!-- El aviso del ayuno estaba aqui arriba, suelto y lejos del campo de la fecha: el
-     paciente tenia que hacer la cuenta de las 48 h por su cuenta. Ahora va junto a la
-     fecha y con el dia ya calculado (JC, 19-sep). Al quedar sin contenido, la caja se
-     retira en vez de dejarla vacia. -->
     <div class="fld"><label>Nombres y apellidos del paciente <span class="req">*</span></label><input id="nombre" placeholder="Ej.: Juan Carlos Pérez"><div class="err" id="e_nombre">Ingrese el nombre.</div></div>
     <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDoc"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
     <div class="fld"><label><span id="lbl_doc">Número de cédula</span> <span class="req">*</span></label><input id="cedula" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedula">Ingrese la cédula o pasaporte.</div></div>
     <div class="fld"><label id="lblCiudad">Ciudad <span class="req">*</span></label>
-      <!-- 12-oct (JC): las mismas 10 opciones del menú del bot (provincia → ciudad o sector).
-           Samborondón y Vía Daule o Vía Salitre son sectores de Guayaquil: el formulario devuelve
-           ciudad=Guayaquil + sector, para que el asesor de Guayaquil siga recibiéndolos. -->
       <select id="ciudad"><option value="">Seleccione…</option><option>Guayaquil</option><option>Samborondón</option><option>Vía Daule o Vía Salitre</option><option>Daule</option><option>Milagro</option><option>Quito</option><option>Cuenca</option><option>Portoviejo</option><option>Manta</option><option>Machala</option><option>Quevedo</option></select>
       <div class="err" id="e_ciudad">Seleccione la ciudad.</div>
       <div id="durAviso" class="hidden" style="margin-top:8px;background:var(--amberbg);border:1px solid var(--amberbd);color:var(--amber);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45">Lo sentimos, por el momento nuestro servicio a domicilio no tiene cobertura en Durán.<br><br>Pero puede acercarse a nuestros puntos de atención de Durán:<br>• Durán Business Center: Km 3.5 Vía Durán-Tambo, C.C. Durán Business Center &amp; Logistics, local 17.<br>• Durán Centro: Atahualpa #204 y Venezuela (a una cuadra del Municipio de Durán).<br><br>Para otra gestión, toque <b>Cancelar y volver al menú</b>.</div></div>
-    <!-- Tipo de vivienda: el asesor necesita el número exacto para llegar. Antes todo iba
-         suelto en el texto de la dirección y se perdía (JC, 19-sep). -->
     <div class="fld"><label>Tipo de vivienda <span class="req">*</span></label>
       <select id="vivienda"><option value="">Seleccione…</option><option>Casa</option><option>Departamento</option><option>Urbanización o conjunto</option></select>
       <div class="hint">Estos datos le sirven al personal para llegar sin llamarle.</div>
@@ -104,7 +96,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
         <button type="button" id="seg_no" style="flex:1;background:#fff;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px;font:inherit;font-size:15px;font-weight:600;cursor:pointer">No</button>
       </div>
       <div class="err" id="e_seguro">Seleccione una opción.</div>
-      <!-- 26-nov (Jefferson; JC: «sí, texto libre», obligatorio): nombre del seguro, solo si marca «Sí». El asesor lo necesita para cotizar con la tarifa correspondiente. -->
       <div id="segNombreWrap" class="hidden" style="margin-top:10px"><label>¿Qué seguro médico va a aplicar? <span class="req">*</span></label><input id="seguroNombre" placeholder="Ej.: Salud S.A., BMI…"><div class="err" id="e_seguroNombre">Indique el nombre del seguro.</div></div>
       <div id="segAviso" class="hidden" style="margin-top:8px;background:var(--amberbg);border:1px solid var(--amberbd);color:var(--amber);border-radius:10px;padding:10px 12px;font-size:12.5px">Le informamos que para el servicio a domicilio no aplican ODAS ni Copagos.</div>
     </div>
@@ -124,23 +115,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var qs=new URLSearchParams(location.search);
   var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
   var executionId=qs.get("executionId")||"";
-  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  var callback=DEFAULT_CALLBACK;
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
-  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
-  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
-  // ---- Ciudad prellenada desde el chat (param "c") ----
-  // El bot ya preguntó la ciudad (regla: se pide UNA sola vez). Llega por querystring, se
-  // preselecciona y se bloquea para que no pueda contradecir lo que el cliente ya eligió.
+  var WA_OK=["593995464059"];var WA=(qs.get("wa")||"").replace(/\D/g,"");if(WA_OK.indexOf(WA)<0)WA=WA_OK[0];
   var CIUDAD_CHAT=(qs.get("c")||"").trim();
-  // 12-oct (JC): el sector llega como código corto ("s"), porque el bot no garantiza cómo
-  // codifica espacios y tildes en la URL. Si viene, se marca el sector en vez de «Guayaquil».
   var SECTOR_COD={sam:"Samborondón",vds:"Vía Daule o Vía Salitre",dau:"Daule"};
   var SECTOR_CHAT=SECTOR_COD[(qs.get("s")||"").trim().toLowerCase()]||"";
   if(SECTOR_CHAT&&CIUDAD_CHAT.toLowerCase()==="guayaquil")CIUDAD_CHAT=SECTOR_CHAT;
   window._ciudadFija=false;
-  // 26-nov (Jefferson; JC: «aprobado»): si la ciudad es Guayaquil y el chat no trae sector, el sector se
-  // elige AQUI (las mismas 5 opciones de la lista que antes salia en el chat). Duran: aviso de sin cobertura
-  // (mismo texto del bot) y no se puede enviar. Quien escribio su sector en el chat sigue llegando con el sector fijo.
   var MODO_SECTOR=(CIUDAD_CHAT.toLowerCase()==="guayaquil"&&!SECTOR_CHAT);
   if(MODO_SECTOR){
     var _ss=document.getElementById("ciudad");
@@ -158,24 +140,20 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(_t&&_t===CIUDAD_CHAT.toLowerCase()){_sel.selectedIndex=_i;_sel.disabled=true;window._ciudadFija=true;break;}
     }}
   }
-  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
-  // Anclado al número del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
-  // chat del asesor (misma persona/dispositivo). Una solicitud NUEVA (executionId distinto) vuelve
-  // a quedar editable, para poder pedir de nuevo o re-testear.
   var LK=(qs.get("n")||"");
   var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
   var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
   if(LK&&!U&&!executionId)LOCK="";
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
-  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={paciente:"Paciente",cedula:"Cédula/Pasaporte",ciudad:"Ciudad",sector:"Sector",vivienda:"Tipo de vivienda",direccion:"Dirección",telefono:"Teléfono",examenes:"Exámenes",seguro:"Seguro médico",seguroNombre:"Nombre del seguro",fecha:"Fecha"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  (function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(!k||k.indexOf("iv_")!==0)continue;var r=null;try{r=JSON.parse(localStorage.getItem(k)||"null");}catch(e){continue;}if(!r||typeof r!=="object"||!Object.prototype.hasOwnProperty.call(r,"executionId"))continue;var n=0;for(var q in r){if(q!=="executionId"&&q!=="enviado")n++;}if(!n)continue;localStorage.setItem(k,JSON.stringify({executionId:r.executionId,enviado:true}));}}catch(e){}})();
+  function lock(){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify({executionId:executionId,enviado:true}));}catch(e){}}
+  function showLocked(){document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
-  // Candado SERVER-SIDE (internova-formlock): bloquea en cualquier dispositivo
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
   function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
-  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
-  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando\u2026";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  function inSrvMark(){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId()})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando\u2026";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock();showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
   inSrvCheck();
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
@@ -190,9 +168,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   }
   document.getElementById("seg_si").addEventListener("click",function(){segPick("Si");});
   document.getElementById("seg_no").addEventListener("click",function(){segPick("No");});
-  // ---- Tipo de vivienda: se muestra solo el bloque que corresponde ----
-  // El asesor recibe UNA sola linea de direccion (asi lo arma F3, que esta sellado), asi que
-  // estos campos se componen aqui y se anteponen a la calle. Nada que cambiar en el flujo.
   var VIV={"Casa":"blk_casa","Departamento":"blk_depto","Urbanización o conjunto":"blk_urb"};
   function vivSel(){return val("vivienda");}
   var VIVCAMPOS={"Casa":["numCasa"],"Departamento":["edificio","piso","numDepto"],
@@ -202,9 +177,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     for(var k in VIV){
       var el=document.getElementById(VIV[k]);
       if(el)el.classList.toggle("hidden",VIV[k]!==q);
-      // al cambiar de tipo, los campos del tipo anterior dejan de ser exigibles:
-      // se les quita la marca de error para que no reaparezca en rojo si el
-      // paciente vuelve a esa opcion.
       if(k!==v)VIVCAMPOS[k].forEach(function(id){setErr(id,false);});
     }
   }
@@ -213,8 +185,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   });
   pintarVivienda();
 
-  // 15-nov: en los campos de vivienda, «0» (o solo ceros) significa «no aplica»:
-  // ese dato no se escribe en la direccion. Casa sin numero o departamento sin datos -> «s/n».
   function aplica(x){x=String(x||"").trim();return !!x && !/^0+$/.test(x);}
   function domicilioTxt(){
     var v=vivSel(), p=[];
@@ -235,11 +205,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     return cabeza ? (cabeza+". "+calle) : calle;
   }
 
-  // 12-oct: los sectores se devuelven como ciudad=Guayaquil + sector (el bot enruta por ciudad).
   var SECTORES_GYE={"Samborondón":1,"Vía Daule o Vía Salitre":1,"Daule":1};
-  /* 2-dic-2026 (JC; ficha «Formularios: tipo de documento y validación de cédula»): el paciente elige el tipo de documento y se valida según lo elegido.
-     _ced10, _mod11 y _rucOk son las funciones de los formularios de EnvíaFácil, copiadas tal cual: cédula CERRADA (dígito verificador) y RUC ABIERTO
-     (en sociedades y entidades públicas basta la estructura, porque el SRI emite RUC que no cumplen el dígito verificador). */
   function _ced10(v){
     if(v.length!==10) return false;
     var d=v.split("").map(Number), prov=+v.slice(0,2);
@@ -274,15 +240,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       calle:val("direccion"),
       telefono:val("telefono"),fecha:val("fecha"),seguro:segVal,seguroNombre:(segVal==="Si"?val("seguroNombre"):"")};
   }
-  // ---- Ventana de agendamiento: del MISMO dia hasta 3 dias despues ----
-  // Regla de InterLAB (JC, 19-sep): «solo se puede agendar 3 dias posteriores como maximo».
-  // 25-nov (Jefferson, InterLAB): «deberia dejar agendar desde el mismo dia y tres dias
-  // despues. La indicacion del ayuno deberia sugerir desde el dia siguiente».
-  // Si llena el formulario el dia 1, puede elegir 1, 2, 3 o 4; ayuno sugerido desde el 2.
   function _hoyEC(){
-    // La regla es de un laboratorio que opera en Ecuador (UTC-5). Si el telefono del
-    // paciente esta en otra zona horaria, calcular con la fecha del dispositivo correria
-    // la ventana un dia entero, asi que se calcula siempre sobre la hora de Ecuador.
     var a=new Date();
     return new Date(a.getTime()+(a.getTimezoneOffset()*60000)-(5*3600000));
   }
@@ -295,8 +253,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     var fe=document.getElementById("fecha");
     if(fe){fe.min=F_MIN;fe.max=F_MAX;}
     var r=document.getElementById("rangoFecha");
-    // El ayuno se sugiere desde el dia siguiente (25-nov). Se muestra ya calculado para que
-    // el paciente no tenga que sacar la cuenta.
     if(r)r.innerHTML=
       '<span class="horario_tit">📅 Agendamiento</span>'+
       '<span>El servicio a domicilio se agenda hasta <b>3 días</b> después de su solicitud. '+
@@ -315,12 +271,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
      ["ciudad",function(v){return !!v;}],["vivienda",function(v){return !!v;}],
      ["direccion",function(v){return v.length>=4;}],
      ["telefono",function(v){return v.replace(/\D/g,"").length>=7;}],
-     // min/max del campo no basta: el navegador de WhatsApp no siempre los respeta,
-     // asi que el limite real lo pone esta comparacion (las fechas ISO se comparan como texto).
      ["fecha",function(v){return !!v && v>=F_MIN && v<=F_MAX;}]
     ].forEach(function(p){var bad=!p[1](val(p[0]));setErr(p[0],bad);if(bad)ok=false;});
-    // Solo se exigen los campos del tipo de vivienda elegido. Desde el 15-nov todos son
-    // obligatorios (tambien edificio y etapa): si un dato no aplica, el paciente escribe 0.
     var v=vivSel(), req=[];
     if(v==="Casa") req=["numCasa"];
     else if(v==="Departamento") req=["edificio","piso","numDepto"];
@@ -335,10 +287,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   btn.addEventListener("click",async function(){
     document.getElementById("e_global").style.display="none";
     if(!validate()){document.getElementById("e_global").style.display="block";window.scrollTo(0,0);return;}
+    if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
     btn.disabled=true;btn.textContent="Enviando…";
     var body=Object.assign({executionId:executionId,success:true},payloadDatos());
-    /* 8-ago: sin tiempo limite, si el callback no contesta la pantalla se queda en
-       «Enviando…» para siempre y el webview no cierra. Le paso a JC el 7-ago. */
     var _ctl=("AbortController" in window)?new AbortController():null;
     var _tardo=false;
     var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
@@ -351,12 +302,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(!resp.ok||out.ok===false){
         var _st=out.status||resp.status;
         var _err=new Error("callback "+_st);
-        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
         _err.expirada=(_st===404||_st===410);
         throw _err;
       }
-      lock(payloadDatos());
-      inSrvMark(payloadDatos());
+      lock();
+      inSrvMark();
       document.getElementById("scr_datos").classList.add("hidden");
       document.getElementById("ok").style.display="block";
       if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
@@ -364,7 +314,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       clearTimeout(_to);
       var g=document.getElementById("e_global");
       if(e&&e.expirada){
-        /* vencida: el boton queda inhabilitado, reintentar no sirve */
         btn.textContent="Sesión expirada";
         g.textContent="La sesión de este formulario expiró. 🙏 Escríbanos por el chat y con gusto retomamos su solicitud desde donde quedó.";
       }else{
@@ -375,8 +324,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     }
   });
 
-  /* Botón Cancelar: mismo callback, pero payload distinguible {cancelado:true} (sin datos del form).
-     Mantiene el webview BLOQUEANTE ante Jelou; el flujo F3 rutea al menú al ver cancelado=true. */
   var btnCancel=document.getElementById("btnCancel");
   if(btnCancel) btnCancel.addEventListener("click",async function(){
     btnCancel.disabled=true;btnCancel.textContent="Saliendo…";

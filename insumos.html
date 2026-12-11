@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DtJUqFCdFZp7W1smWeHZEV4S6BvGzzUuTg9OMM26GXg='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -37,7 +38,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
 <div class="wrap">
   <div class="head"><div class="av">📦</div><div><h1>Solicitud de insumos · Laboratorio Remitente</h1><p>INTERLAB · Laboratorio Clínico</p></div></div>
   <div class="body" id="scr_datos">
-    <!-- 13-oct (JC, ficha Insumos): los 3 datos de la planilla del 1-oct, fila 394. -->
     <div class="pre">
       Complete los datos para registrar su solicitud de insumos de laboratorio. Un asesor dará seguimiento y le informará los detalles de entrega.
     </div>
@@ -48,6 +48,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="fld"><label>Nombre completo de la persona que realiza la solicitud <span class="req">*</span></label><input id="solicitante" placeholder="Nombres y apellidos"><div class="err" id="e_solicitante">Complete este campo.</div></div>
     <div class="err" id="e_global" style="text-align:center">Complete los campos obligatorios.</div>
     <button class="btn" id="btn" type="button">Enviar y continuar con un asesor →</button>
+    <button class="btn" id="btnCancel" type="button" style="background:#fff;color:var(--wa);border:2px solid var(--wa);margin-top:8px">Cancelar y volver al menú</button>
     <div class="foot">Al enviar, sus datos pasan a un asesor de INTERLAB, que dará seguimiento a su solicitud de insumos.</div>
   </div>
   <div id="ok"><div style="font-size:52px">✅</div><h2 style="margin:10px 0 4px">¡Datos enviados!</h2><p style="color:#6b6b6b">Le estamos conectando con un asesor. Vuelva a la conversación de WhatsApp.</p></div>
@@ -58,28 +59,23 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var qs=new URLSearchParams(location.search);
   var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
   var executionId=qs.get("executionId")||"";
-  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  var callback=DEFAULT_CALLBACK;
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
-  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
-  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
-  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
-  // Anclado al numero del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
-  // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
+  var WA_OK=["593995464059"];var WA=(qs.get("wa")||"").replace(/\D/g,"");if(WA_OK.indexOf(WA)<0)WA=WA_OK[0];
   var LK=(qs.get("n")||"");
   var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
   var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
   if(LK&&!U&&!executionId)LOCK="";
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
-  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={numeroLab:"Laboratorio/convenio, RUC o razón social",insumos:"Insumos y cantidades",solicitante:"Solicita"};for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  (function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(!k||k.indexOf("iv_")!==0)continue;var r=null;try{r=JSON.parse(localStorage.getItem(k)||"null");}catch(e){continue;}if(!r||typeof r!=="object"||!Object.prototype.hasOwnProperty.call(r,"executionId"))continue;var n=0;for(var q in r){if(q!=="executionId"&&q!=="enviado")n++;}if(!n)continue;localStorage.setItem(k,JSON.stringify({executionId:r.executionId,enviado:true}));}}catch(e){}})();
+  function lock(){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify({executionId:executionId,enviado:true}));}catch(e){}}
+  function showLocked(){document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
-  // Candado de servidor: mismo bloque que quejas, cotización, test dinámico, domicilios y facturación.
-  // Candado SERVER-SIDE (internova-formlock)
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
   function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
-  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
-  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  function inSrvMark(){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId()})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock();showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
   inSrvCheck();
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
@@ -100,8 +96,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
     btn.disabled=true;btn.textContent="Enviando…";
     var body=Object.assign({executionId:executionId,success:true},payloadDatos());
-    /* sin tiempo limite, si el callback no contesta la pantalla se queda en «Enviando…» para
-       siempre y el webview no cierra (leccion cotizacion 8-ago). */
     var _ctl=("AbortController" in window)?new AbortController():null;
     var _tardo=false;
     var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
@@ -114,12 +108,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(!resp.ok||out.ok===false){
         var _st=out.status||resp.status;
         var _err=new Error("callback "+_st);
-        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
         _err.expirada=(_st===404||_st===410);
         throw _err;
       }
-      lock(payloadDatos());
-      inSrvMark(payloadDatos());
+      lock();
+      inSrvMark();
       document.getElementById("scr_datos").classList.add("hidden");
       document.getElementById("ok").style.display="block";
       if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
@@ -135,6 +128,17 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       }
       g.style.display="block";window.scrollTo(0,0);
     }
+  });
+
+  var btnCancel=document.getElementById("btnCancel");
+  if(btnCancel) btnCancel.addEventListener("click",async function(){
+    btnCancel.disabled=true;btnCancel.textContent="Saliendo…";
+    try{
+      await fetch(callback,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({executionId:executionId,success:true,cancelado:true})});
+    }catch(e){}
+    if(WA){ location.href="https://wa.me/"+WA; }
+    else { btnCancel.disabled=false; btnCancel.textContent="Cancelar y volver al menú"; }
   });
 })();
 </script>

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OsSZLVQLzXJfnCAznPPs0qrRCz56VrIEn+yhaA9f0As='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -49,9 +50,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="fld"><label><span id="lbl_doc">Número de cédula de identidad</span> <span class="req">*</span></label><input id="cedula" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedula">Ingrese la cédula.</div></div>
     <div class="fld"><label>Nombre de la persona de contacto <span class="req">*</span></label><input id="contacto" placeholder="Ej.: María Pérez (madre)"><div class="err" id="e_contacto">Ingrese el nombre de contacto.</div></div>
     <div class="fld"><label>Número de teléfono de contacto <span class="req">*</span></label><input id="telefono" inputmode="tel" placeholder="Ej.: 0999123456"><div class="err" id="e_telefono">Ingrese el teléfono.</div></div>
-    <!-- Sede (30-nov, respuesta de InterLAB): solo aparece cuando el bot envía el parámetro sd.
-         sd=MI: el paciente elige entre Matriz e Interhospital. sd=M: el test se realiza solo en la Matriz.
-         Sin sd no se muestra nada y el formulario queda como antes. -->
     <div class="fld" id="blk_sede" style="display:none"><label>Sede donde desea realizarse el test <span class="req">*</span></label>
       <select id="sede"><option value="">Seleccione…</option><option>Matriz</option><option>Interhospital</option></select>
       <div class="err" id="e_sede">Seleccione la sede.</div></div>
@@ -59,8 +57,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       <input id="sedeFija" value="Matriz" readonly disabled>
       <div class="hint">Este test se realiza en la Matriz.</div></div>
     <div class="fld"><label>Fecha tentativa para la realización de la prueba <span class="req">*</span></label><input id="fecha" type="date"><div class="err" id="e_fecha">Seleccione la fecha.</div></div>
-    <!-- El paciente NO elige la hora: la ventana la fija el laboratorio y el asesor coordina.
-         Antes había un campo de hora libre y se podían pedir citas fuera de horario (JC, 19-sep). -->
     <div class="horario" id="horario">
       <span class="horario_tit">Horario de atención</span>
       <span id="horario_txt">Cada sede tiene su horario. Un asesor coordinará con usted la hora de su cita.</span>
@@ -69,7 +65,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="fld"><label>¿Presenta fiebre o gripe actualmente? <span class="req">*</span></label>
       <select id="fiebre"><option value="">Seleccione…</option><option>No</option><option>Sí</option></select>
       <div class="err" id="e_fiebre">Seleccione una opción.</div></div>
-    <!-- Tamizaje que solo aplica a los test de insulina (respuesta de InterLAB, hoja 2) -->
     <div id="blk_ins" style="display:none">
       <div class="fld"><label>¿Le han diagnosticado alguna enfermedad neurológica o cardíaca? <span class="req">*</span></label>
         <select id="neuro"><option value="">Seleccione…</option><option>No</option><option>Sí</option></select>
@@ -95,46 +90,33 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var qs=new URLSearchParams(location.search);
   var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
   var executionId=qs.get("executionId")||"";
-  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  var callback=DEFAULT_CALLBACK;
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
-  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
-  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
-  // ---- Tamizaje condicional: solo los test de insulina lo llevan (hoja 2 de InterLAB) ----
-  // El bot manda ins=1 cuando el test elegido es de insulina; si no llega el parámetro se
-  // deduce del nombre del test (t=..._insu) para no perder el tamizaje por un dato faltante.
+  var WA_OK=["593995464059"];var WA=(qs.get("wa")||"").replace(/\D/g,"");if(WA_OK.indexOf(WA)<0)WA=WA_OK[0];
   var ES_INSULINA=(qs.get("ins")==="1")||/_insu$/.test(qs.get("t")||"");
   if(ES_INSULINA){var _b=document.getElementById("blk_ins");if(_b)_b.style.display="block";}
-  // ---- Sede (30-nov): en Guayaquil hay dos sedes para los test. El bot manda sd=MI (el paciente
-  // elige) o sd=M (solo Matriz). La regla de qué test va en qué sede vive en el bot, no aquí.
   var SD=(qs.get("sd")||"").toUpperCase();
   var SEDE_ELIGE=(SD==="MI"),SEDE_FIJA=(SD==="M");
   if(SEDE_ELIGE){var _s1=document.getElementById("blk_sede");if(_s1)_s1.style.display="block";}
   if(SEDE_FIJA){var _s2=document.getElementById("blk_sedefija");if(_s2)_s2.style.display="block";}
-  // 13-nov: el recuadro ya no muestra horas; cada sede tiene su horario y el asesor coordina la hora.
-  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
-  // Anclado al número del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
-  // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
   var LK=(qs.get("n")||"");
   var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
   var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
   if(LK&&!U&&!executionId)LOCK="";
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
-  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={nombres:"Paciente",edad:"Edad",cedula:"Cédula",contacto:"Persona de contacto",telefono:"Teléfono",sede:"Sede",fecha:"Fecha",medicacion:"Medicación",fiebre:"Fiebre o gripe",neuro:"Enf. neurológica/cardíaca",neuroDetalle:"¿Cuál?",convul:"Convulsiones"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  (function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(!k||k.indexOf("iv_")!==0)continue;var r=null;try{r=JSON.parse(localStorage.getItem(k)||"null");}catch(e){continue;}if(!r||typeof r!=="object"||!Object.prototype.hasOwnProperty.call(r,"executionId"))continue;var n=0;for(var q in r){if(q!=="executionId"&&q!=="enviado")n++;}if(!n)continue;localStorage.setItem(k,JSON.stringify({executionId:r.executionId,enviado:true}));}}catch(e){}})();
+  function lock(){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify({executionId:executionId,enviado:true}));}catch(e){}}
+  function showLocked(){document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
-  // Candado SERVER-SIDE (internova-formlock): bloquea en cualquier dispositivo
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
   function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
-  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
-  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando\u2026";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  function inSrvMark(){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId()})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando\u2026";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock();showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
   inSrvCheck();
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
   function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
-  /* 2-dic-2026 (JC; ficha «Formularios: tipo de documento y validación de cédula»): el paciente elige el tipo de documento y se valida según lo elegido.
-     _ced10, _mod11 y _rucOk son las funciones de los formularios de EnvíaFácil, copiadas tal cual: cédula CERRADA (dígito verificador) y RUC ABIERTO
-     (en sociedades y entidades públicas basta la estructura, porque el SRI emite RUC que no cumplen el dígito verificador). */
   function _ced10(v){
     if(v.length!==10) return false;
     var d=v.split("").map(Number), prov=+v.slice(0,2);
@@ -190,8 +172,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
     btn.disabled=true;btn.textContent="Enviando…";
     var body=Object.assign({executionId:executionId,success:true},payloadDatos());
-    /* 8-ago: sin tiempo limite, si el callback no contesta la pantalla se queda en
-       «Enviando…» para siempre y el webview no cierra. Le paso a JC el 7-ago. */
     var _ctl=("AbortController" in window)?new AbortController():null;
     var _tardo=false;
     var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
@@ -204,12 +184,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(!resp.ok||out.ok===false){
         var _st=out.status||resp.status;
         var _err=new Error("callback "+_st);
-        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
         _err.expirada=(_st===404||_st===410);
         throw _err;
       }
-      lock(payloadDatos());
-      inSrvMark(payloadDatos());
+      lock();
+      inSrvMark();
       document.getElementById("scr_datos").classList.add("hidden");
       document.getElementById("ok").style.display="block";
       if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
@@ -217,7 +196,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       clearTimeout(_to);
       var g=document.getElementById("e_global");
       if(e&&e.expirada){
-        /* vencida: el boton queda inhabilitado, reintentar no sirve */
         btn.textContent="Sesión expirada";
         g.textContent="La sesión de este formulario expiró. 🙏 Escríbanos por el chat y con gusto retomamos su solicitud desde donde quedó.";
       }else{
@@ -230,8 +208,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var ne=document.getElementById("neuro");
   if(ne)ne.addEventListener("change",function(){document.getElementById("wrap_neurod").style.display=(ne.value==="Sí")?"block":"none";});
 
-  /* Botón Cancelar: mismo callback, payload distinguible {cancelado:true} (sin datos del form).
-     Webview sigue BLOQUEANTE; el flujo rutea al menú al ver cancelado=true. */
   var btnCancel=document.getElementById("btnCancel");
   if(btnCancel) btnCancel.addEventListener("click",async function(){
     btnCancel.disabled=true;btnCancel.textContent="Saliendo…";

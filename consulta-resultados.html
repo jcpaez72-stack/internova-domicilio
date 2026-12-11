@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pBxJdKoETolzeRfKoeJeYTJg9NAJVZa+jGhaLEW4EWk='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -46,12 +47,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="pre">
       Para localizar su información, indique el <b>número de orden</b> del examen. Si no dispone de él, indique la <b>cédula del paciente</b> y la <b>fecha</b> en la que se realizó el examen.
     </div>
-    <!-- 8-dic-2026 (JC: «debemos recoger número de prueba o cédula y fecha»; ficha «Resultados: pedir los datos por formulario»): los mismos datos que pedía el mensaje «A · Pedir datos» de Resultados. Copia de saldos.html. -->
     <div class="modo" id="modo">
       <label class="sel"><input type="radio" name="modo" value="orden" checked><span><b>Tengo el número de orden</b></span></label>
       <label><input type="radio" name="modo" value="cedula"><span><b>No tengo el número de orden</b><small>Indique la cédula del paciente y la fecha del examen.</small></span></label>
     </div>
-    <!-- 9-dic-2026 (Jefferson: «El numero tiene 8 dígitos numericos»; ficha «Resultados: ajustes al formulario según la respuesta de Jefferson»): la orden son exactamente 8 dígitos. Antes: cualquier texto de 3 a 30 caracteres. -->
     <div id="blq_orden">
       <div class="fld"><label>Número de orden del examen <span class="req">*</span></label><input id="orden" maxlength="14" autocomplete="off" inputmode="numeric" placeholder="Número de orden (8 dígitos)"><div class="err" id="e_orden">Ingrese el número de orden: son 8 dígitos. Si no lo tiene, elija «No tengo el número de orden».</div></div>
     </div>
@@ -61,16 +60,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       <div class="fld"><label>Fecha en la que se realizó el examen <span class="req">*</span></label><input id="fecha" type="date" min="2000-01-01"><div class="err" id="e_fecha">Indique la fecha del examen. No puede ser una fecha futura.</div></div>
     </div>
     </div>
-    <!-- 8-dic-2026 (JC: «deberíamos hacer lo mismo para laboratorios»): los tres datos que pedía el mensaje «B · Datos laboratorio» de Resultados. Se abre con tipo=lab. -->
     <div id="sec_lab" class="hidden">
       <div class="pre">
         Para validar la identidad de su clínica o laboratorio remitente, complete estos datos. Así podremos atender su solicitud de forma segura.
       </div>
       <div class="fld"><label>Código de la empresa <span class="req">*</span></label><input id="codigo" maxlength="20" autocomplete="off" placeholder="Ej.: 3106 o LR008"><div class="err" id="e_codigo">Ingrese el código de la empresa.</div></div>
       <div class="fld"><label>Su nombre y apellidos <span class="req">*</span></label><input id="nombre" maxlength="80" autocomplete="name" placeholder="Nombre y apellidos"><div class="err" id="e_nombre">Ingrese su nombre y apellidos.</div></div>
-      <!-- 9-dic-2026 (Jefferson: «para laboratorios solo cedula»): se quitó «Tipo de documento» de esta versión. En particulares el pasaporte se queda. -->
       <div class="fld"><label>Su número de cédula <span class="req">*</span></label><input id="cedulaL" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="Ej.: 0912345678"><div class="err" id="e_cedulaL">Ingrese un número de cédula válido (10 dígitos).</div></div>
-      <!-- 9-dic-2026 (Jefferson: «agregar campo si quiere consultar por nombre de paciente o por fecha de envió. Mas o menos como lo de resultados de paciente»): el laboratorio indica qué resultados consulta. Misma forma que la elección de particulares. -->
       <div class="fld" style="margin-bottom:8px"><label>¿Qué resultados desea consultar? <span class="req">*</span></label></div>
       <div class="modo" id="modoL">
         <label class="sel"><input type="radio" name="modoL" value="paciente" checked><span><b>Por nombre del paciente</b></span></label>
@@ -96,38 +92,29 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var qs=new URLSearchParams(location.search);
   var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
   var executionId=qs.get("executionId")||"";
-  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  var callback=DEFAULT_CALLBACK;
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
-  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
-  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
-  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
-  // Anclado al numero del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
-  // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
+  var WA_OK=["593995464059"];var WA=(qs.get("wa")||"").replace(/\D/g,"");if(WA_OK.indexOf(WA)<0)WA=WA_OK[0];
   var LK=(qs.get("n")||"");
   var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
   var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
   if(LK&&!U&&!executionId)LOCK="";
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
-  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={codigo:"Código de la empresa",nombre:"Nombre y apellidos",orden:"N.º de orden",cedula:"Cédula del paciente",fecha:"Fecha del examen",paciente:"Paciente",fechaEnvio:"Fecha de recepción"};/* 10-dic-2026 (Jefferson: «Mejor cambiar por fecha de recepción o si los caracteres lo permiten fecha de recepción de sus pacientes»): cambia solo el rótulo; el dato sigue llamándose fechaEnvio. */if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  (function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(!k||k.indexOf("iv_")!==0)continue;var r=null;try{r=JSON.parse(localStorage.getItem(k)||"null");}catch(e){continue;}if(!r||typeof r!=="object"||!Object.prototype.hasOwnProperty.call(r,"executionId"))continue;var n=0;for(var q in r){if(q!=="executionId"&&q!=="enviado")n++;}if(!n)continue;localStorage.setItem(k,JSON.stringify({executionId:r.executionId,enviado:true}));}}catch(e){}})();
+  function lock(){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify({executionId:executionId,enviado:true}));}catch(e){}}
+  function showLocked(){document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta informacion ya fue enviada y no se puede modificar aqui.</p><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
-  // Bloque copiado tal cual de facturacion.html (igual al de quejas, cotización, test dinámico y domicilios).
-  // Candado SERVER-SIDE (internova-formlock)
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
   function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
-  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
-  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  function inSrvMark(){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId()})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock();showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
   inSrvCheck();
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
   function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
-  /* Fecha de hoy en el teléfono del paciente (AAAA-MM-DD): tope del calendario y de la validación. */
   function hoyISO(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
   try{document.getElementById("fecha").max=hoyISO();}catch(e){}
-  /* 2-dic-2026 (JC; ficha «Formularios: tipo de documento y validación de cédula»): el paciente elige el tipo de documento y se valida según lo elegido.
-     _ced10, _mod11 y _rucOk son las funciones de los formularios de EnvíaFácil, copiadas tal cual: cédula CERRADA (dígito verificador) y RUC ABIERTO
-     (en sociedades y entidades públicas basta la estructura, porque el SRI emite RUC que no cumplen el dígito verificador). */
   function _ced10(v){
     if(v.length!==10) return false;
     var d=v.split("").map(Number), prov=+v.slice(0,2);
@@ -153,20 +140,16 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   function docPintar(){var x=DOC_TXT[docTipo()],i=document.getElementById("cedula"),l=document.getElementById("lbl_doc"),e=document.getElementById("e_cedula");if(l)l.textContent=x.l;if(i){i.placeholder=x.p;i.setAttribute("inputmode",x.m);i.classList.remove("invalid");}if(e){e.textContent=x.e;e.style.display="none";}}
   try{document.getElementById("tipoDoc").addEventListener("change",docPintar);}catch(e){}
   docPintar();
-  /* 8-dic-2026: el paciente elige si tiene el número de orden. Con orden: solo ese dato. Sin orden: cédula (o pasaporte) y fecha del examen. */
   function modo(){var r=document.querySelector('input[name="modo"]:checked');return (r&&r.value==="cedula")?"cedula":"orden";}
   function modoPintar(){var m=modo();document.getElementById("blq_orden").classList.toggle("hidden",m!=="orden");document.getElementById("blq_cedula").classList.toggle("hidden",m!=="cedula");
     var ls=document.querySelectorAll("#modo label");for(var i=0;i<ls.length;i++){ls[i].classList.toggle("sel",ls[i].querySelector("input").checked);}
     ["orden","cedula","fecha"].forEach(function(k){setErr(k,false);});document.getElementById("e_global").style.display="none";}
   try{var _rs=document.querySelectorAll('input[name="modo"]');for(var _i=0;_i<_rs.length;_i++){_rs[_i].addEventListener("change",modoPintar);}}catch(e){}
   modoPintar();
-  /* Laboratorios (tipo=lab): código de la empresa, nombre y apellidos y cédula de quien escribe; desde el 9-dic, además qué resultados consulta. */
   var ES_LAB=((qs.get("tipo")||"").toLowerCase()==="lab");
   document.getElementById("sec_part").classList.toggle("hidden",ES_LAB);
   document.getElementById("sec_lab").classList.toggle("hidden",!ES_LAB);
-  /* 9-dic-2026 (Jefferson): laboratorios solo cédula (10 dígitos con dígito verificador). */
   function docOkL(v){var c=String(v||"").replace(/[\s.\-]/g,"");return /^\d{10}$/.test(c)&&_ced10(c);}
-  /* 9-dic-2026 (Jefferson): el laboratorio elige qué consulta: por nombre del paciente o por fecha de envío. Copia de modo()/modoPintar() de particulares. */
   function modoL(){var r=document.querySelector('input[name="modoL"]:checked');return (r&&r.value==="fecha")?"fecha":"paciente";}
   function modoLPintar(){var m=modoL();document.getElementById("blq_pacienteL").classList.toggle("hidden",m!=="paciente");document.getElementById("blq_fechaL").classList.toggle("hidden",m!=="fecha");
     var ls=document.querySelectorAll("#modoL label");for(var i=0;i<ls.length;i++){ls[i].classList.toggle("sel",ls[i].querySelector("input").checked);}
@@ -174,21 +157,17 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   try{var _rl=document.querySelectorAll('input[name="modoL"]');for(var _j=0;_j<_rl.length;_j++){_rl[_j].addEventListener("change",modoLPintar);}}catch(e){}
   try{document.getElementById("fechaL").max=hoyISO();}catch(e){}
   modoLPintar();
-  /* 9-dic-2026 (Jefferson): la orden son 8 dígitos; se quitan espacios, puntos y guiones por si la pegan con separadores. */
   function ordenLimpia(){return val("orden").replace(/[\s.\-]/g,"");}
   function payloadDatos(){
     if(ES_LAB) return {modo:"lab",codigo:val("codigo"),nombre:val("nombre"),cedula:val("cedulaL"),tipoDoc:"cedula",consulta:modoL(),paciente:(modoL()==="paciente"?val("pacienteL"):""),fechaEnvio:(modoL()==="fecha"?val("fechaL"):"")};
     if(modo()==="orden") return {modo:"orden",orden:ordenLimpia(),cedula:"",tipoDoc:"",fecha:""};
     return {modo:"cedula",orden:"",cedula:val("cedula"),tipoDoc:docTipo(),fecha:val("fecha")};
   }
-  /* 2-dic-2026: la regla depende del tipo de documento elegido (ver docOk). Antes: solo números -> exactamente 10; con letras, pasaporte de 5 a 20 letras o números. */
   function cedulaOk(v){return docOk(v);}
   function fechaOk(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&v>="2000-01-01"&&v<=hoyISO();}
-  /* Con orden: número de orden obligatorio. Sin orden: cédula (o pasaporte) y fecha, las dos obligatorias. */
   function validate(){
     var ok=true;
     if(ES_LAB){
-      /* Código: número (3106) o LR + número (LR008); se acepta de 2 a 20 caracteres con al menos un número. */
       var k=val("codigo");var badK=!(k.length>=2&&k.length<=20&&/[0-9]/.test(k));setErr("codigo",badK);if(badK)ok=false;
       var nm=val("nombre");var badN=(nm.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,"").length<3);setErr("nombre",badN);if(badN)ok=false;
       var badL=!docOkL(val("cedulaL"));setErr("cedulaL",badL);if(badL)ok=false;
@@ -211,8 +190,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
     btn.disabled=true;btn.textContent="Enviando…";
     var body=Object.assign({executionId:executionId,success:true},payloadDatos());
-    /* sin tiempo limite, si el callback no contesta la pantalla se queda en «Enviando…» para
-       siempre y el webview no cierra (leccion cotizacion 8-ago). */
     var _ctl=("AbortController" in window)?new AbortController():null;
     var _tardo=false;
     var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
@@ -225,12 +202,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(!resp.ok||out.ok===false){
         var _st=out.status||resp.status;
         var _err=new Error("callback "+_st);
-        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
         _err.expirada=(_st===404||_st===410);
         throw _err;
       }
-      lock(payloadDatos());
-      inSrvMark(payloadDatos());
+      lock();
+      inSrvMark();
       document.getElementById("scr_datos").classList.add("hidden");
       document.getElementById("ok").style.display="block";
       if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
@@ -248,8 +224,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     }
   });
 
-  /* Botón Cancelar: mismo callback, payload distinguible {cancelado:true} (sin datos del form).
-     Webview sigue BLOQUEANTE; el flujo rutea al menú al ver cancelado=true. */
   var btnCancel=document.getElementById("btnCancel");
   if(btnCancel) btnCancel.addEventListener("click",async function(){
     btnCancel.disabled=true;btnCancel.textContent="Saliendo…";

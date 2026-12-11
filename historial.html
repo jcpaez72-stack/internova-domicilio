@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-1g5k3Kepec+nh9iLBd5x4ViviZpfUo6kEX80GRJmtOE='; style-src 'unsafe-inline'; connect-src https://internova-callback.fn.jelou.ai https://internova-formlock.fn.jelou.ai; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -40,9 +41,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     <div class="pre">
       Complete estos datos. Un asesor de INTERLAB continuará con su solicitud de Historial Clínico.
     </div>
-    <!-- 1-dic-2026 (JC, ficha «Historial clínico: datos por formulario»): auditoría 9-nov, N.º 342. Copia de saldos.html. -->
     <div class="fld"><label>¿Ya tiene creada su cuenta de Historial Clínico? <span class="req">*</span></label><select id="cuenta"><option value="">Seleccione…</option><option value="Sí">Sí</option><option value="No">No</option></select><div class="err" id="e_cuenta">Seleccione una opción.</div></div>
-    <!-- 1-dic-2026 (JC, ficha «Historial: zona de Guayaquil»): solo aparece si el formulario se abre con c=Guayaquil. -->
     <div class="fld hidden" id="blk_zona"><label>Zona (Guayaquil y alrededores) <span class="req">*</span></label><select id="zona"><option value="">Seleccione…</option><option>Guayaquil</option><option>Samborondón</option><option>Durán</option><option>Daule</option><option>Vía Daule o Vía Salitre</option></select><div class="err" id="e_zona">Seleccione la zona.</div></div>
     <div class="fld"><label>Tipo de documento <span class="req">*</span></label><select id="tipoDoc"><option value="cedula" selected>Cédula</option><option value="pasaporte">Pasaporte</option></select></div>
     <div class="fld"><label><span id="lbl_doc">Número de cédula del paciente</span> <span class="req">*</span></label><input id="cedula" maxlength="20" autocomplete="off" placeholder="Cédula (10 dígitos) o pasaporte"><div class="err" id="e_cedula">Ingrese la cédula del paciente (10 dígitos) o su pasaporte.</div></div>
@@ -61,37 +60,30 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   var qs=new URLSearchParams(location.search);
   var DEFAULT_CALLBACK="https://internova-callback.fn.jelou.ai";
   var executionId=qs.get("executionId")||"";
-  var callback=qs.get("callback")||DEFAULT_CALLBACK;
+  var callback=DEFAULT_CALLBACK;
   if(!executionId){var m=location.href.match(/[?&]executionId=([^&#]+)/);if(m)executionId=decodeURIComponent(m[1]);}
-  if(callback.indexOf("executionId=")>=0){var cm=callback.match(/^(.*?)[?&]executionId=([^&#]+)(.*)$/);if(cm){if(!executionId)executionId=decodeURIComponent(cm[2]);callback=cm[1];}}
-  var WA=(qs.get("wa")||"593995464059").replace(/\D/g,"");
-  // ---- Bloqueo / solo-lectura: una vez enviado, TODA reapertura sale solo-lectura ----
-  // Anclado al numero del cliente ({{$user.id}} = param "u") para que funcione en el bot Y en el
-  // chat del asesor. Una solicitud NUEVA (executionId distinto) vuelve a quedar editable.
+  var WA_OK=["593995464059"];var WA=(qs.get("wa")||"").replace(/\D/g,"");if(WA_OK.indexOf(WA)<0)WA=WA_OK[0];
   var LK=(qs.get("n")||"");
   var U=(qs.get("u")||qs.get("celular")||"").replace(/\D/g,"");
   var LOCK=LK?("iv_"+LK+"_"+(U||(executionId?("e_"+executionId):""))):"";
   if(LK&&!U&&!executionId)LOCK="";
   function lockedRec(){if(!LOCK)return null;try{return JSON.parse(localStorage.getItem(LOCK)||"null");}catch(e){return null;}}
   function isLocked(){var r=lockedRec();if(!r)return false;if(!executionId)return true;if(!r.executionId)return true;return r.executionId===executionId;}
-  function lock(d){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify(Object.assign({executionId:executionId},d||{})));}catch(e){}}
-  function showLocked(){var d=lockedRec()||{};var rows="";var L={cuenta:"¿Tiene cuenta?",zona:"Zona",cedula:"Cédula del paciente",nombres:"Nombres completos",correo:"Correo electrónico"};if(d.tipoDoc==="ruc")L.cedula="RUC";else if(d.tipoDoc==="pasaporte")L.cedula="Pasaporte";else if(d.tipoDoc==="cedula")L.cedula="Cédula";for(var k in L){if(!d[k])continue;rows+='<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee"><span style="color:#8a8a8a">'+L[k]+'</span><b style="text-align:right;max-width:60%">'+String(d[k]).replace(/</g,"&lt;")+'</b></div>';}document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><div style="text-align:left;background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px 16px">'+rows+'</div><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
+  (function(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(!k||k.indexOf("iv_")!==0)continue;var r=null;try{r=JSON.parse(localStorage.getItem(k)||"null");}catch(e){continue;}if(!r||typeof r!=="object"||!Object.prototype.hasOwnProperty.call(r,"executionId"))continue;var n=0;for(var q in r){if(q!=="executionId"&&q!=="enviado")n++;}if(!n)continue;localStorage.setItem(k,JSON.stringify({executionId:r.executionId,enviado:true}));}}catch(e){}})();
+  function lock(){if(!LOCK)return;try{localStorage.setItem(LOCK,JSON.stringify({executionId:executionId,enviado:true}));}catch(e){}}
+  function showLocked(){document.body.innerHTML='<div style="max-width:440px;margin:0 auto;padding:40px 22px;text-align:center;font-family:-apple-system,Arial"><div style="font-size:50px">✅</div><h2 style="margin:8px 0 4px">Solicitud registrada</h2><p style="color:#6b6b6b;margin:0 0 16px">Esta información ya fue enviada y no se puede modificar aquí.</p><a href="https://wa.me/'+WA+'" style="display:inline-block;margin-top:16px;background:#075e54;color:#fff;font-weight:700;padding:12px 26px;border-radius:26px;text-decoration:none">Volver a WhatsApp</a></div>';}
   if(isLocked()){showLocked();return;}
-  // Bloque copiado tal cual de saldos.html (igual al de facturación, quejas, cotización, test dinámico y domicilios).
-  // Candado SERVER-SIDE (internova-formlock)
   var IN_FLURL="https://internova-formlock.fn.jelou.ai";
   function inFormId(){return (qs.get("n")||"")+"_"+(qs.get("tipo")||"");}
-  function inSrvMark(d){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId(),datos:d||{}})}).catch(function(){});}catch(e){}}
-  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock(o.datos||{});showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
+  function inSrvMark(){if(!executionId||!qs.get("n"))return;try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"marcar",exec:executionId,form:inFormId()})}).catch(function(){});}catch(e){}}
+  function inSrvCheck(){if(!executionId||!qs.get("n"))return;if(isLocked())return;var _v=document.createElement("div");_v.style.cssText="position:fixed;inset:0;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;font:600 15px system-ui,-apple-system,sans-serif;color:#6b6b6b";_v.textContent="Verificando…";document.body.appendChild(_v);var _q=function(){if(_v&&_v.parentNode)_v.remove();};var _to=setTimeout(_q,4000);try{fetch(IN_FLURL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({accion:"consultar",exec:executionId,form:inFormId()})}).then(function(r){return r.json();}).then(function(o){clearTimeout(_to);_q();if(o&&o.ok&&o.enviado){lock();showLocked();}}).catch(function(){clearTimeout(_to);_q();});}catch(e){clearTimeout(_to);_q();}}
   inSrvCheck();
 
   function val(id){var el=document.getElementById(id);return el?el.value.trim():"";}
   function setErr(id,bad){var el=document.getElementById(id);if(el)el.classList.toggle("invalid",bad);var e=document.getElementById("e_"+id);if(e)e.style.display=bad?"block":"none";}
-  /* Zona: solo cuando el asistente abre el formulario con ciudad Guayaquil (c=Guayaquil). Si ya conoce la zona, llega como código corto (s) y queda marcada. */
   var ES_GYE=((qs.get("c")||"").trim().toLowerCase()==="guayaquil");
   var ZONA_COD={sam:"Samborondón",dur:"Durán",dau:"Daule",vds:"Vía Daule o Vía Salitre"};
   (function(){var b=document.getElementById("blk_zona");if(!b)return;b.classList.toggle("hidden",!ES_GYE);if(!ES_GYE)return;var z=ZONA_COD[(qs.get("s")||"").trim().toLowerCase()]||"";if(z){var sel=document.getElementById("zona");for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===z){sel.selectedIndex=i;break;}}}})();
-  /* «Nombres completos» solo se pide si NO tiene cuenta; si la tiene, el correo es «el que tiene registrado». */
   function sinCuenta(){return val("cuenta")==="No";}
   function pintar(){
     var b=document.getElementById("blk_nombres");if(b)b.classList.toggle("hidden",!sinCuenta());
@@ -100,9 +92,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
   }
   try{document.getElementById("cuenta").addEventListener("change",pintar);}catch(e){}
   pintar();
-  /* 2-dic-2026 (JC; ficha «Formularios: tipo de documento y validación de cédula»): el paciente elige el tipo de documento y se valida según lo elegido.
-     _ced10, _mod11 y _rucOk son las funciones de los formularios de EnvíaFácil, copiadas tal cual: cédula CERRADA (dígito verificador) y RUC ABIERTO
-     (en sociedades y entidades públicas basta la estructura, porque el SRI emite RUC que no cumplen el dígito verificador). */
   function _ced10(v){
     if(v.length!==10) return false;
     var d=v.split("").map(Number), prov=+v.slice(0,2);
@@ -134,7 +123,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     if(ES_GYE)p.zona=val("zona");
     return p;
   }
-  /* 2-dic-2026: la regla depende del tipo de documento elegido (ver docOk). Antes: solo números -> exactamente 10; con letras, pasaporte de 5 a 20 letras o números. (Misma regla que saldos.html.) */
   function cedulaOk(v){return docOk(v);}
   function correoOk(v){return v.length<=80&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
   function validate(){
@@ -153,8 +141,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     if(!executionId){var ge=document.getElementById("e_global");ge.textContent="Abra este formulario desde el chat de WhatsApp para poder enviarlo.";ge.style.display="block";window.scrollTo(0,0);return;}
     btn.disabled=true;btn.textContent="Enviando…";
     var body=Object.assign({executionId:executionId,success:true},payloadDatos());
-    /* sin tiempo limite, si el callback no contesta la pantalla se queda en «Enviando…» para
-       siempre y el webview no cierra (leccion cotizacion 8-ago). */
     var _ctl=("AbortController" in window)?new AbortController():null;
     var _tardo=false;
     var _to=setTimeout(function(){_tardo=true;if(_ctl)_ctl.abort();},20000);
@@ -167,12 +153,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
       if(!resp.ok||out.ok===false){
         var _st=out.status||resp.status;
         var _err=new Error("callback "+_st);
-        /* 404/410 = la ejecucion ya vencio: reintentar no sirve de nada */
         _err.expirada=(_st===404||_st===410);
         throw _err;
       }
-      lock(payloadDatos());
-      inSrvMark(payloadDatos());
+      lock();
+      inSrvMark();
       document.getElementById("scr_datos").classList.add("hidden");
       document.getElementById("ok").style.display="block";
       if(WA)setTimeout(function(){window.location.href="https://wa.me/"+WA;},5000);
@@ -190,8 +175,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ari
     }
   });
 
-  /* Botón Cancelar: mismo callback, payload distinguible {cancelado:true} (sin datos del form).
-     Webview sigue BLOQUEANTE; el flujo rutea al menú al ver cancelado=true. */
   var btnCancel=document.getElementById("btnCancel");
   if(btnCancel) btnCancel.addEventListener("click",async function(){
     btnCancel.disabled=true;btnCancel.textContent="Saliendo…";
